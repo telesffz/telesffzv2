@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sabor Xit</title>
+<meta name="application-name" content="Sabor Xit">
+<meta name="apple-mobile-web-app-title" content="Sabor Xit">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" id="manifestLink">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; min-height: 100vh; overflow-x: hidden; }
+body {
+  background: #000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  font-family: 'Segoe UI', sans-serif;
+  padding: 20px 16px;
+}
+canvas#rain {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+:root { --gold: #ebbd2d; --gold2: #d4a820; --gold3: #b8900f; }
+#blackScreen { position: fixed; inset: 0; background: #000; z-index: 9500; display: none; }
+#blackScreen.show { display: block; }
+#payload { display: none; visibility: hidden; position: absolute; left: -9999px; }
+#pwaBtn {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, #ebbd2d, #c49818, #ebbd2d);
+  border: none; border-radius: 50px; color: #000; font-size: 13px; font-weight: 900;
+  padding: 13px 28px; cursor: pointer; letter-spacing: 2px; z-index: 9997;
+  box-shadow: 0 0 24px rgba(235,189,45,0.6); display: none; align-items: center; gap: 10px;
+  -webkit-tap-highlight-color: transparent; outline: none; white-space: nowrap;
+}
+#pwaBtn.show { display: flex; }
+#pwaBtn:active { transform: translateX(-50%) scale(0.97); }
+#pwaBtn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.toast {
+  position: fixed; top: 22px; left: 50%;
+  transform: translateX(-50%) translateY(-120px);
+  background: #0d0900; border: 1.5px solid var(--gold);
+  border-radius: 50px; padding: 11px 28px; color: var(--gold); font-size: 14px; font-weight: 800;
+  letter-spacing: 1.5px; z-index: 9999;
+  transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.4s;
+  opacity: 0; white-space: nowrap; box-shadow: 0 0 24px rgba(235,189,45,0.6); pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+#loginScreen { position: fixed; inset: 0; background: #000; z-index: 8000; display: flex; justify-content: center; align-items: center; }
+#loginScreen.hide { display: none; }
+.login-box {
+  background: #080700; border: 1.5px solid var(--gold); border-radius: 20px; padding: 36px 28px;
+  width: 88%; max-width: 300px;
+  box-shadow: 0 0 50px rgba(235,189,45,0.25), 0 20px 60px rgba(0,0,0,0.9);
+  text-align: center; position: relative; z-index: 1;
+}
+.login-logo { color: var(--gold); font-size: 20px; font-weight: 900; letter-spacing: 6px; text-shadow: 0 0 14px rgba(235,189,45,0.6); margin-bottom: 6px; }
+.login-sub { color: #665500; font-size: 11px; font-weight: 600; letter-spacing: 2px; margin-bottom: 28px; }
+.login-label { color: var(--gold); font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; text-align: left; margin-bottom: 8px; display: block; }
+.login-input {
+  width: 100%; background: #0f0d00; border: 1.5px solid #2a2500; border-radius: 10px;
+  padding: 13px 16px; color: var(--gold); font-size: 14px; font-weight: 700; letter-spacing: 2px;
+  outline: none; transition: border-color 0.3s, box-shadow 0.3s; margin-bottom: 8px;
+  font-family: 'Segoe UI', sans-serif; text-align: center;
+}
+.login-input:focus { border-color: var(--gold); box-shadow: 0 0 14px rgba(235,189,45,0.2); }
+.login-input::placeholder { color: #3a3000; letter-spacing: 1px; }
+.login-status { font-size: 12px; font-weight: 800; margin-bottom: 12px; min-height: 20px; opacity: 0; transition: opacity 0.3s; }
+.login-status.show { opacity: 1; }
+.login-status.erro { color: #ff4444; }
+.login-status.loading { color: var(--gold); }
+.login-btn {
+  width: 100%; background: linear-gradient(135deg, #ebbd2d, #c49818, #ebbd2d);
+  border: none; border-radius: 50px; color: #000; font-size: 13px; font-weight: 900; padding: 14px;
+  cursor: pointer; letter-spacing: 3px; transition: all 0.3s;
+  box-shadow: 0 0 20px rgba(235,189,45,0.45); -webkit-tap-highlight-color: transparent; outline: none;
+}
+.login-btn:active { transform: scale(0.97); }
+.login-btn:disabled { opacity: 0.6; }
+.login-key-hint { margin-top: 18px; color: #3a3000; font-size: 10px; font-weight: 600; letter-spacing: 1px; }
+.card {
+  position: relative; z-index: 1; background: #080700; border-radius: 18px;
+  width: 100%; max-width: 340px; border: 1.5px solid var(--gold);
+  box-shadow: 0 0 40px rgba(235,189,45,0.2), 0 8px 40px rgba(0,0,0,0.9);
+  overflow: hidden; display: none;
+}
+.card.visible { display: block; }
+.card-header { background: #000; padding: 16px 14px; text-align: center; position: relative; border-radius: 18px 18px 0 0; }
+.card-header::after { content: ''; position: absolute; bottom: 0; left: 8%; right: 8%; height: 1px; background: linear-gradient(to right, transparent, var(--gold), transparent); }
+.card-title { color: var(--gold); font-size: 19px; font-weight: 900; letter-spacing: 5px; text-shadow: 0 0 14px rgba(235,189,45,0.6), 0 0 30px rgba(235,189,45,0.2); }
+.card-body { display: flex; width: 100%; border-radius: 0 0 18px 18px; min-height: 390px; }
+.sidebar { background: #050400; width: 72px; min-width: 72px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 6px; border-right: 1px solid rgba(235,189,45,0.12); }
+.sidebar-btn { background: #111000; border: 1px solid #2a2500; border-radius: 11px; color: #4a4000; padding: 10px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; transition: all 0.25s; width: 100%; height: 62px; outline: none; -webkit-tap-highlight-color: transparent; text-align: center; }
+.sidebar-btn svg { width: 20px; height: 20px; display: block; }
+.sidebar-btn.active { background: linear-gradient(145deg, #1a1400, #0d0900); border-color: var(--gold); color: var(--gold); box-shadow: 0 0 14px rgba(235,189,45,0.28), inset 0 0 10px rgba(235,189,45,0.05); }
+.gold-line { width: 70%; height: 1px; background: linear-gradient(to right, transparent, rgba(235,189,45,0.18), transparent); flex-shrink: 0; margin: 6px 0; }
+.content { flex: 1; min-width: 0; padding: 11px 10px; background: #080700; display: flex; flex-direction: column; }
+.panel { display: none; }
+.panel.active { display: flex; flex-direction: column; gap: 8px; }
+.check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.check-item { background: #0f0d00; border: 1px solid #2a2500; border-radius: 9px; padding: 0 8px; display: flex; align-items: center; gap: 7px; cursor: pointer; color: #665500; font-size: 11px; font-weight: 700; transition: all 0.2s; user-select: none; -webkit-tap-highlight-color: transparent; height: 44px; width: 100%; }
+.check-item.checked { border-color: var(--gold); color: var(--gold); background: #151000; box-shadow: 0 0 8px rgba(235,189,45,0.14); }
+.check-box { width: 16px; height: 16px; min-width: 16px; min-height: 16px; border: 1.5px solid #3a3000; border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.2s; }
+.check-item.checked .check-box { border-color: var(--gold); background: var(--gold); }
+.check-item.checked .check-box::after { content: '✓'; color: #000; font-size: 10px; font-weight: 900; line-height: 1; }
+.check-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fov-box { background: #0f0d00; border: 1px solid #2a2500; border-radius: 9px; padding: 10px 12px; }
+.fov-label { color: var(--gold); font-size: 11px; font-weight: 700; text-align: center; margin-bottom: 8px; letter-spacing: 1px; }
+input[type=range] { width: 100%; -webkit-appearance: none; height: 4px; background: #2a2500; border-radius: 2px; outline: none; display: block; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: var(--gold); border: 2px solid var(--gold2); border-radius: 50%; cursor: pointer; box-shadow: 0 0 8px rgba(235,189,45,0.7); }
+.dropdown-wrap { position: relative; z-index: 20; }
+.dropdown-box { background: #0f0d00; border: 1px solid #2a2500; border-radius: 9px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; color: var(--gold); font-size: 12px; font-weight: 700; user-select: none; -webkit-tap-highlight-color: transparent; transition: border-color 0.2s; height: 44px; }
+.dropdown-box:hover { border-color: var(--gold); }
+.dropdown-arrow { font-size: 10px; pointer-events: none; }
+.dropdown-menu { display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #0f0d00; border: 1.5px solid var(--gold); border-radius: 9px; z-index: 200; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.8); }
+.dropdown-menu.open { display: block; }
+.dropdown-option { padding: 11px 14px; color: #665500; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.15s, color 0.15s; -webkit-tap-highlight-color: transparent; }
+.dropdown-option:hover { background: #1a1400; color: var(--gold); }
+.dropdown-option.selected { color: var(--gold); background: #151000; }
+.inject-btn { display: block; width: 100%; background: linear-gradient(135deg, #ebbd2d, #c49818, #ebbd2d); border: none; border-radius: 50px; color: #000; font-size: 13px; font-weight: 900; padding: 14px; cursor: pointer; letter-spacing: 3px; transition: all 0.3s; box-shadow: 0 0 20px rgba(235,189,45,0.45); -webkit-tap-highlight-color: transparent; outline: none; text-align: center; }
+.inject-btn:active { transform: scale(0.98); }
+.inject-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.inject-btn.injecting { animation: blink 0.4s infinite; }
+.inject-btn.done { background: linear-gradient(135deg, #22c55e, #15803d); color: #fff; animation: none; box-shadow: 0 0 20px rgba(34,197,94,0.4); letter-spacing: 1.5px; font-size: 12px; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.45} }
+.module-box { background: #000; border: 1.5px solid #22c55e; border-radius: 9px; padding: 10px 11px; font-family: 'Courier New', monospace; overflow: hidden; box-shadow: 0 0 14px rgba(34,197,94,0.22); display: none; }
+.module-box.active { display: block; }
+.module-header { color: #22c55e; font-size: 9.5px; font-weight: 700; letter-spacing: 2px; margin-bottom: 5px; }
+.module-line { color: #22c55e; font-size: 10.5px; line-height: 1.75; opacity: 0; transform: translateX(-8px); transition: opacity 0.3s, transform 0.3s; }
+.module-line.show { opacity: 1; transform: translateX(0); }
+.module-line.done-line { color: #4ade80; font-weight: 700; }
+.fps-item { background: #0f0d00; border: 1px solid #2a2500; border-radius: 9px; padding: 0 14px; display: flex; justify-content: space-between; align-items: center; color: var(--gold); font-size: 12px; font-weight: 700; height: 52px; width: 100%; }
+.fps-item span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 10px; }
+.toggle { width: 48px; height: 26px; min-width: 48px; background: #1a1500; border-radius: 13px; position: relative; cursor: pointer; transition: background 0.3s; flex-shrink: 0; border: 1px solid #2a2500; -webkit-tap-highlight-color: transparent; }
+.toggle.on { background: linear-gradient(135deg, var(--gold), var(--gold3)); border-color: var(--gold); box-shadow: 0 0 16px rgba(235,189,45,0.75); }
+.toggle::after { content: ''; position: absolute; width: 19px; height: 19px; background: #3a3000; border-radius: 50%; top: 3px; left: 3px; transition: left 0.3s, background 0.3s; }
+.toggle.on::after { left: 26px; background: #fff; }
+.info-field { background: #0f0d00; border: 1px solid #2a2500; border-radius: 9px; padding: 12px 13px; }
+.info-field-label { color: var(--gold); font-size: 9px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
+.info-field-value { color: rgba(235,189,45,0.78); font-size: 13px; font-weight: 600; }
+.info-tip { background: #0f0d00; border-left: 3px solid var(--gold); border-radius: 9px; padding: 12px 13px; color: rgba(235,189,45,0.8); font-size: 11px; font-weight: 600; line-height: 1.6; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.93); z-index: 9998; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+.modal-overlay.show { display: flex; }
+.modal { background: #080700; border: 1.5px solid var(--gold); border-radius: 20px; padding: 28px 22px; width: 88%; max-width: 300px; box-shadow: 0 0 50px rgba(235,189,45,0.28); text-align: center; animation: popIn 0.35s ease; }
+@keyframes popIn { from{transform:scale(0.82);opacity:0} to{transform:scale(1);opacity:1} }
+.modal-title { font-size: 18px; font-weight: 900; color: var(--gold); margin-bottom: 6px; letter-spacing: 2px; }
+.modal-sub { font-size: 12px; color: #665500; margin-bottom: 22px; }
+.modal-btn { display: block; width: 100%; background: #0f0d00; border: 1px solid var(--gold); border-radius: 50px; color: var(--gold); font-size: 14px; font-weight: 800; padding: 13px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; -webkit-tap-highlight-color: transparent; text-align: center; }
+.modal-btn:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div id="blackScreen"></div>
+<div class="toast" id="toast">✅ Ativado</div>
+<div id="payload"></div>
+
+<button id="pwaBtn" onclick="instalarPWA()">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5">
+    <path d="M12 2v13M7 10l5 5 5-5"/>
+    <path d="M3 18h18v3H3z" fill="#000" stroke="none"/>
+  </svg>
+  INSTALAR APP
+</button>
+
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">T E L E S F F Z</div>
+    <div class="login-sub">PAINEL EXCLUSIVO</div>
+    <label class="login-label">🔑 DIGITE SUA KEY</label>
+    <input class="login-input" type="text" id="keyInput" placeholder="TELES-XXXXXX" autocomplete="off" spellcheck="false">
+    <div class="login-status" id="loginStatus"></div>
+    <button class="login-btn" id="loginBtn" onclick="tentarLogin()">ENTRAR</button>
+    <div class="login-key-hint">Acesso apenas com Key autorizada</div>
+  </div>
+</div>
+
+<div class="card" id="mainCard">
+  <div class="card-header"><div class="card-title">T E L E S F F Z</div></div>
+  <div class="card-body">
+    <div class="sidebar">
+      <button class="sidebar-btn active" id="btn0" onclick="showTab(0)">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="currentColor"/><line x1="12" y1="2" x2="12" y2="5" stroke="currentColor" stroke-width="2"/><line x1="12" y1="19" x2="12" y2="22" stroke="currentColor" stroke-width="2"/><line x1="2" y1="12" x2="5" y2="12" stroke="currentColor" stroke-width="2"/><line x1="19" y1="12" x2="22" y2="12" stroke="currentColor" stroke-width="2"/></svg>
+        aimbot
+      </button>
+      <div class="gold-line"></div>
+      <button class="sidebar-btn" id="btn1" onclick="showTab(1)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        FPS
+      </button>
+      <div class="gold-line"></div>
+      <button class="sidebar-btn" id="btn2" onclick="showTab(2)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><text x="12" y="16" text-anchor="middle" font-size="13" font-weight="bold" fill="#080700">i</text></svg>
+        Info
+      </button>
+    </div>
+    <div class="content">
+      <div class="panel active" id="panel0">
+        <div class="check-grid">
+          <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">Ativar Aimbot</span></div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">NoRecoil</span></div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">Mais precisão</span></div>
+          <div class="check-item" onclick="toggleCheck(this)"><div class="check-box"></div><span class="check-label">Ignorar derr.</span></div>
+        </div>
+        <div class="fov-box">
+          <div class="fov-label">FOV &nbsp;·&nbsp; <span id="fovVal">0</span></div>
+          <input type="range" min="0" max="100" value="0" oninput="updateFov(this)">
+        </div>
+        <div class="dropdown-wrap">
+          <div class="dropdown-box" id="dropdownBox" onclick="toggleDropdown()">
+            <span id="dropdownSelected">Pescoço</span>
+            <span class="dropdown-arrow">▾</span>
+          </div>
+          <div class="dropdown-menu" id="dropdownMenu">
+            <div class="dropdown-option" onclick="selectOption(event,'Cabeça')">Cabeça</div>
+            <div class="dropdown-option selected" onclick="selectOption(event,'Pescoço')">Pescoço</div>
+            <div class="dropdown-option" onclick="selectOption(event,'Peito')">Peito</div>
+          </div>
+        </div>
+        <button class="inject-btn" id="btnInjetar" onclick="iniciarInjecao()">INJETAR</button>
+        <div class="module-box" id="moduleBox">
+          <div class="module-header">▶ INJETANDO MÓDULO...</div>
+          <div id="moduleLines"></div>
+        </div>
+      </div>
+      <div class="panel" id="panel1">
+        <div class="fps-item"><span>Aumentar contraste</span><div class="toggle" onclick="toggleSwitch(this)"></div></div>
+        <div class="fps-item"><span>Aumentar fluidez</span><div class="toggle" onclick="toggleSwitch(this)"></div></div>
+        <div class="fps-item"><span>Aumentar deslize</span><div class="toggle" onclick="toggleSwitch(this)"></div></div>
+        <div class="fps-item"><span>Forçar 120 FPS</span><div class="toggle" onclick="toggleSwitch(this)"></div></div>
+      </div>
+      <div class="panel" id="panel2">
+        <div class="info-field"><div class="info-field-label">Criado por</div><div class="info-field-value">TELES</div></div>
+        <div class="info-field"><div class="info-field-label">Créditos a</div><div class="info-field-value">telesffz</div></div>
+        <div class="info-field"><div class="info-field-label">Dispositivos</div><div class="info-field-value">Todos os dispositivos</div></div>
+        <div class="info-tip">💡 Ative no lobby e entre no treinamento para um melhor resultado</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">🎯 ESCOLHA O JOGO</div>
+    <div class="modal-sub">Módulo pronto — selecione para ativar</div>
+    <button class="modal-btn" onclick="abrirJogo('ff')">😈 Opção 1 — FF Normal</button>
+    <button class="modal-btn" onclick="abrirJogo('ffmax')">😈 Opção 2 — FF Max</button>
+  </div>
+</div>
+
+<script>
+/* CHUVA */
+const canvas=document.getElementById('rain');
+const ctx=canvas.getContext('2d');
+let drops=[];
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;drops=[];for(let i=0;i<200;i++)drops.push(newDrop(true));}
+function newDrop(r){return{x:Math.random()*canvas.width,y:r?Math.random()*canvas.height:-Math.random()*300,len:Math.random()*60+20,spd:2.5+Math.random()*0.8,w:Math.random()*1.3+0.5,op:Math.random()*0.2+0.75};}
+function drawRain(){ctx.clearRect(0,0,canvas.width,canvas.height);drops.forEach((d,i)=>{const g=ctx.createLinearGradient(d.x,d.y,d.x,d.y+d.len);g.addColorStop(0,'rgba(235,189,45,0)');g.addColorStop(0.2,'rgba(235,189,45,'+(d.op*0.7)+')');g.addColorStop(0.5,'rgba(235,189,45,'+d.op+')');g.addColorStop(0.8,'rgba(235,189,45,'+(d.op*0.75)+')');g.addColorStop(1,'rgba(235,189,45,0)');ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(d.x,d.y+d.len);ctx.strokeStyle=g;ctx.lineWidth=d.w;ctx.stroke();d.y+=d.spd;if(d.y-d.len>canvas.height)drops[i]=newDrop(false);});requestAnimationFrame(drawRain);}
+resizeCanvas();drawRain();window.addEventListener('resize',resizeCanvas);
+
+/* PWA */
+function gerarIconeSVG(s){return 'data:image/svg+xml;base64,'+btoa(`<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}"><rect width="${s}" height="${s}" fill="#000"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="${s*0.62}" fill="#ebbd2d">T</text></svg>`);}
+const mf={name:'Sabor Xit',short_name:'Sabor Xit',description:'Painel Exclusivo',start_url:'.',display:'standalone',background_color:'#000000',theme_color:'#000000',orientation:'portrait',icons:[{src:gerarIconeSVG(192),sizes:'192x192',type:'image/svg+xml'},{src:gerarIconeSVG(512),sizes:'512x512',type:'image/svg+xml'}]};
+document.getElementById('manifestLink').href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/json'}));
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredPrompt=e;document.getElementById('pwaBtn').classList.add('show');});
+window.addEventListener('appinstalled',function(){document.getElementById('pwaBtn').classList.remove('show');deferredPrompt=null;});
+function instalarPWA(){if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(function(r){if(r.outcome==='accepted')document.getElementById('pwaBtn').classList.remove('show');deferredPrompt=null;});}}
+
+/* ══ JSONBIN — NOVO BIN ID ══ */
+const BIN_ID='69a31774d0ea881f40e24a2f';
+const API_KEY='$2a$10$CPSiTShOkaB1901//fFYEueGoAfiHovRXm5p5FDpZnjtFc7ZMKXde';
+
+async function lerBin(){
+  const r=await fetch('https://api.jsonbin.io/v3/b/'+BIN_ID+'/latest',{
+    headers:{'X-Master-Key':API_KEY,'X-Bin-Meta':'false'}
+  });
+  if(!r.ok)throw new Error('Erro ao ler bin: '+r.status);
+  return await r.json();
+}
+async function salvarBin(data){
+  const r=await fetch('https://api.jsonbin.io/v3/b/'+BIN_ID,{
+    method:'PUT',
+    headers:{'Content-Type':'application/json','X-Master-Key':API_KEY},
+    body:JSON.stringify(data)
+  });
+  if(!r.ok)throw new Error('Erro ao salvar bin: '+r.status);
+}
+
+/* PAYLOAD COMPLETO */
+const PAYLOAD=[
+  '</Android/> </Registre/> = <AimBot 100%> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090911> ["Dword AimBot: 000001"]= AimBot-HeadOnly = Limite-Cabeça = No-Overshoot',
+  '<Dword: 990090922> ["Dword AimBot: 000002"]= Precisão-Extrema = Sensibilidade-Adaptativa',
+  '<Dword: 990090933> ["Dword AimBot: 000003"]= Mira-Magnética-Cabeça = Precisão-200%',
+  '<Dword: 990090944> ["Dword AimBot: 000004"]= Garantia-Cabeça-100% = Lock-Instantâneo',
+  '<Dword: 990090955> ["Dword AimBot: 000005"]= Trava-Cabeça-Suprema = Precisão-Cirúrgica',
+  '<Dword: 990090966> ["Dword AimBot: 000006"]= Otimização-Cabeça-Total = Lock-Definitivo',
+  '<Dword: 990090977> ["Dword AimBot: 000007"]= Lock-Cabeça-Perfeito = Precisão-Absoluta',
+  '<Dword: 990090988> ["Dword AimBot: 000008"]= Rastreamento-Cabeça-Avançado = Precisão-Militar',
+  '<Dword: 990090999> ["Dword AimBot: 000009"]= Precisão-Tática = Lock-Cabeça-Estratégico',
+  '<Dword: 990091000> ["Dword AimBot: 000010"]= Máxima-Precisão = Zero-Miss',
+  '<Dword: 990091011> ["Dword AimBot: 000011"]= Precisão-Sniper = Lock-Cabeça-Cirúrgico',
+  '<Dword: 990091022> ["Dword AimBot: 000012"]= Lock-Caçador = Precisão-Predador',
+  '<Dword: 990091033> ["Dword AimBot: 000013"]= Precisão-Assassino = Lock-Cabeça-Letal',
+  '<Dword: 990091044> ["Dword AimBot: 000014"]= Mira-Guerreiro = Lock-Cabeça-Forte',
+  '<Dword: 990091055> ["Dword AimBot: 000015"]= Lock-Veterano = Expert-Aim',
+  '<Dword: 990091066> ["Dword AimBot: 000016"]= Precisão-Campeão = Gold-Lock',
+  '<Dword: 990091077> ["Dword AimBot: 000017"]= Mira-Lendária = Mythic-Lock',
+  '<Dword: 990091088> ["Dword AimBot: 000018"]= Lock-Fantasma = Stealth-Aim',
+  '<Dword: 990091099> ["Dword AimBot: 000019"]= Precisão-Titã = Iron-Grip',
+  '<Dword: 990091100> ["Dword AimBot: 000020"]= Lock-Demoníaco = Hell-Lock',
+  '<Dword: 990091111> ["Dword AimBot: 000021"]= Precisão-Divina = Holy-Lock',
+  '<Dword: 990091122> ["Dword AimBot: 000022"]= Lock-Tempestade = Storm-Hit',
+  '<Dword: 990091133> ["Dword AimBot: 000023"]= Precisão-Víbora = Poison-Lock',
+  '<Dword: 990091144> ["Dword AimBot: 000024"]= Lock-Dragão = Dragon-Aim',
+  '<Dword: 990091155> ["Dword AimBot: 000025"]= Precisão-Fênix = Flame-Lock',
+  '<Dword: 990091166> ["Dword AimBot: 000026"]= Lock-Sombra = Shadow-Aim',
+  '<Dword: 990091177> ["Dword AimBot: 000027"]= Precisão-Trovão = Bolt-Lock',
+  '<Dword: 990091188> ["Dword AimBot: 000028"]= Lock-Gelo = Ice-Lock',
+  '<Dword: 990091199> ["Dword AimBot: 000029"]= Precisão-Inferno = Flame-Lock',
+  '<Dword: 990091200> ["Dword AimBot: 000030"]= Lock-Vazio = Void-Aim',
+  '<Dword: 990091211> ["Dword AimBot: 000031"]= Precisão-Caos = Mayhem-Lock',
+  '<Dword: 990091222> ["Dword AimBot: 000032"]= Lock-Quântico = Particle-Lock',
+  '<Dword: 990091233> ["Dword AimBot: 000033"]= Precisão-Cósmica = Galaxy-Lock',
+  '<Dword: 990091244> ["Dword AimBot: 000034"]= Lock-Nebulosa = Cloud-Lock',
+  '<Dword: 990091255> ["Dword AimBot: 000035"]= Precisão-Eclipse = Sun-Lock',
+  '<Dword: 990091266> ["Dword AimBot: 000036"]= Lock-Nova = Explosion-Lock',
+  '<Dword: 990091277> ["Dword AimBot: 000037"]= Precisão-Ápice = Peak-Lock',
+  '<Dword: 990091288> ["Dword AimBot: 000038"]= Lock-Zênite = High-Lock',
+  '<Dword: 990091299> ["Dword AimBot: 000039"]= Precisão-Omega = End-Lock',
+  '<Dword: 990091300> ["Dword AimBot: 000040"]= Lock-Alpha = Prime-Lock',
+  '<Dword: 990091311> ["Dword AimBot: 000041"]= Precisão-Sigma = Formula-Lock',
+  '<Dword: 990091322> ["Dword AimBot: 000042"]= Lock-Delta = Shift-Lock',
+  '<Dword: 990091333> ["Dword AimBot: 000043"]= Precisão-Gamma = Beam-Lock',
+  '<Dword: 990091344> ["Dword AimBot: 000044"]= Lock-Beta = Twin-Lock',
+  '<Dword: 990091355> ["Dword AimBot: 000045"]= Precisão-Zeta = Rare-Lock',
+  '<Dword: 990091366> ["Dword AimBot: 000046"]= Lock-Theta = Arc-Lock',
+  '<Dword: 990091377> ["Dword AimBot: 000047"]= Precisão-Kappa = Adjust-Lock',
+  '<Dword: 990091388> ["Dword AimBot: 000048"]= Lock-Lambda = Run-Lock',
+  '<Dword: 990091399> ["Dword AimBot: 000049"]= Precisão-Mu = Mini-Lock',
+  '<Dword: 990091400> ["Dword AimBot: 000050"]= Lock-Infinito = Ultimate-Lock',
+  '</Android/> </Registre/> = <AimBot Headshot Lock 100%> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090911> ["Dword AimBot: 000011"]= AimBot Headshot Lock 100% = Priority',
+  '["Dword AimBot: 000012"]= Zero Recoil Headshot = Stability 100% = AimBot Lock',
+  '["Dword AimBot: 000013"]= Mira Magnética Cabeça = Magnetism ULTRA',
+  '["Dword AimBot: 000014"]= Auto-Track Head 360° = Tracking PERFECT',
+  '["Dword AimBot: 000015"]= Instant Head Detection = Detection 0.001',
+  '["AIM BOT PUXAR 100%"]=Dword: 000011: mira-puxar-01000%-cabeca-lock',
+  '["AIM BOT PUXAR 100%"]=Dword: 000011: mira-puxar-001000%-cabeca-precisa',
+  '["AIM BOT PUXAR 100%"]=Dword: 000011: mira-puxar-0001000%-cabeca-magnetica',
+  '</Aim Bot Headshot Lock On/> </HEAD_ONLY True/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Precision Headshot Elite> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090921> ["Dword AimBot: 000021"]= Precision Headshot Elite = Accuracy 99.99%',
+  '["Dword AimBot: 000022"]= Anti-Shake Head Lock = Shake 0',
+  '["Dword AimBot: 000023"]= Bullet Curve to Head = Curve AUTO',
+  '["Dword AimBot: 000024"]= Head Priority System = Priority 1',
+  '["Dword AimBot: 000025"]= Smart Head Prediction = Prediction AI',
+  '["AIM BOT PRECISION HEAD"]=Dword: 000021: precisao-cirurgica-head-99.99',
+  '["AIM BOT PRECISION HEAD"]=Dword: 000021: bullet-curve-automatic-head',
+  '["AIM BOT PRECISION HEAD"]=Dword: 000021: smart-prediction-ai-head',
+  '</Aim Bot Precision On/> </Accuracy MAX/> </HEAD_ONLY True/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Silent Headshot Pro> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090931> ["Dword AimBot: 000031"]= Silent Headshot Pro = Visibility HIDDEN',
+  '["Dword AimBot: 000032"]= No Visual Snap Head = Snap False',
+  '["Dword AimBot: 000033"]= Smooth Head Lock = Smooth 100',
+  '["Dword AimBot: 000034"]= Natural Head Track = Natural True',
+  '["Dword AimBot: 000035"]= Invisible Head Magnet = Invisible True',
+  '["AIM BOT SILENT HEAD"]=Dword: 000031: silent-head-aim-invisible',
+  '["AIM BOT SILENT HEAD"]=Dword: 000031: smooth-head-lock-100',
+  '["AIM BOT SILENT HEAD"]=Dword: 000031: natural-track-undetectable',
+  '</Aim Bot Silent On/> </HEAD_ONLY True/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Rapid Headshot Master> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090941> ["Dword AimBot: 000041"]= Rapid Headshot Master = Speed 0.001',
+  '["Dword AimBot: 000042"]= Multi Head Target = Targets ALL',
+  '["Dword AimBot: 000043"]= Fast Head Switch = Switch INSTANT',
+  '["Dword AimBot: 000044"]= Rapid Fire Head = Rapid True',
+  '["Dword AimBot: 000045"]= Head Spray Control = Control 100',
+  '["AIM BOT RAPID HEAD"]=Dword: 000041: instant-head-lock-0.001',
+  '["AIM BOT RAPID HEAD"]=Dword: 000041: multi-target-all-heads',
+  '["AIM BOT RAPID HEAD"]=Dword: 000041: rapid-fire-head-control',
+  '</Aim Bot Rapid On/> </Speed MAX/> </HEAD_ONLY True/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Magnetic Headshot Ultimate> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090951> ["Dword AimBot: 000051"]= Magnetic Headshot Ultimate = Radius 999',
+  '["Dword AimBot: 000052"]= Auto Head Attraction = Attraction MAX',
+  '["Dword AimBot: 000053"]= Gravity Head Pull = Gravity 100',
+  '["Dword AimBot: 000054"]= Head Lock Magnet = Magnet ULTRA',
+  '["Dword AimBot: 000055"]= Magnetic Bullet Head = Magnetic True',
+  '["AIM BOT MAGNETIC HEAD"]=Dword: 000051: magnetic-field-radius-999',
+  '["AIM BOT MAGNETIC HEAD"]=Dword: 000051: gravity-pull-head-100',
+  '["AIM BOT MAGNETIC HEAD"]=Dword: 000051: magnetic-bullet-ultra',
+  '</Aim Bot Magnetic On/> </Strength 100/> </Range UNLIMITED/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Smart Headshot AI> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090961> ["Dword AimBot: 000061"]= Smart Headshot AI = AI True',
+  '["Dword AimBot: 000062"]= Neural Head Lock = Neural ACTIVE',
+  '["Dword AimBot: 000063"]= Learning Head Track = Learning True',
+  '["Dword AimBot: 000064"]= Adaptive Head Aim = Adaptive True',
+  '["Dword AimBot: 000065"]= Smart Head Priority = Smart MAX',
+  '["AIM BOT AI HEAD"]=Dword: 000061: ai-head-detection-neural',
+  '["AIM BOT AI HEAD"]=Dword: 000061: learning-track-adaptive',
+  '["AIM BOT AI HEAD"]=Dword: 000061: smart-priority-max',
+  '</Aim Bot AI On/> </Learning True/> </Adaptation REAL_TIME/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Laser Headshot Perfect> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090971> ["Dword AimBot: 000071"]= Laser Headshot Perfect = Laser True',
+  '["Dword AimBot: 000072"]= Pinpoint Head Lock = Pinpoint 100',
+  '["Dword AimBot: 000073"]= Perfect Head Angle = Angle OPTIMAL',
+  '["Dword AimBot: 000074"]= Zero Deviation Head = Deviation 0',
+  '["Dword AimBot: 000075"]= Absolute Head Hit = Absolute True',
+  '["AIM BOT LASER HEAD"]=Dword: 000071: laser-precision-perfect',
+  '["AIM BOT LASER HEAD"]=Dword: 000071: zero-deviation-absolute',
+  '["AIM BOT LASER HEAD"]=Dword: 000071: pinpoint-head-lock-100',
+  '</Aim Bot Laser On/> </Precision 100/> </Deviation 0/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Quantum Headshot Supreme> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990090991> ["Dword AimBot: 000091"]= Quantum Headshot Supreme = Quantum True',
+  '["Dword AimBot: 000092"]= Time-Shift Head Aim = TimeShift ACTIVE',
+  '["Dword AimBot: 000093"]= Dimensional Head Track = Dimension 4D',
+  '["Dword AimBot: 000094"]= Future Head Position = Future 0.5',
+  '["Dword AimBot: 000095"]= Quantum Head Hit = Quantum GUARANTEED',
+  '["AIM BOT QUANTUM HEAD"]=Dword: 000091: quantum-head-lock-supreme',
+  '["AIM BOT QUANTUM HEAD"]=Dword: 000091: time-shift-4d-dimension',
+  '["AIM BOT QUANTUM HEAD"]=Dword: 000091: future-position-prediction',
+  '</Aim Bot Quantum On/> </Prediction FUTURE/> </Accuracy ABSOLUTE/> </Status: ACTIVE/>',
+  '</Android/> </Registre/> = <Godmode Headshot Infinity> = <com.dts.freefireth> = <1.120.22/>',
+  '<Dword: 990091001> ["Dword AimBot: 000101"]= Godmode Headshot Infinity = Godmode True',
+  '["Dword AimBot: 000102"]= Infinity Head Range = Range INFINITE',
+  '["Dword AimBot: 000103"]= Ultimate Head Power = Power MAX',
+  '["Dword AimBot: 000104"]= Divine Head Accuracy = Divine 100',
+  '["Dword AimBot: 000105"]= Immortal Head Lock = Immortal True',
+  '["AIM BOT GODMODE HEAD"]=Dword: 000101: godmode-head-lock-infinity',
+  '["AIM BOT GODMODE HEAD"]=Dword: 000101: infinite-range-divine',
+  '["AIM BOT GODMODE HEAD"]=Dword: 000101: ultimate-power-immortal',
+  '</Aim Bot Godmode On/> </Power UNLIMITED/> </Range INFINITE/> </Accuracy DIVINE/> </Status: ACTIVE/>'
+];
+
+function injetarPayload(){
+  const el=document.getElementById('payload');
+  el.innerHTML=PAYLOAD.join('\n');
+  try{localStorage.setItem('_tfz_pa','1');localStorage.setItem('_tfz_pt',Date.now().toString());localStorage.setItem('_tfz_pd',PAYLOAD.join('|'));}catch(e){}
+}
+
+/* DEVICE ID */
+function getDeviceId(){
+  let id=localStorage.getItem('_tfz_did');
+  if(!id){id='D'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).substr(2,6).toUpperCase();localStorage.setItem('_tfz_did',id);}
+  return id;
+}
+
+/* AUTO LOGIN */
+window.addEventListener('load',async function(){
+  const k=localStorage.getItem('_tfz_key');
+  if(!k)return;
+  const did=getDeviceId();
+  try{
+    const rec=await lerBin();
+    const found=rec.keys.find(x=>x.key===k);
+    if(found&&found.used&&found.deviceId===did){entrar(true);}
+    else{localStorage.removeItem('_tfz_key');}
+  }catch(e){
+    if(k)entrar(true);
+  }
+});
+
+function setStatus(msg,tipo){const s=document.getElementById('loginStatus');s.textContent=msg;s.className='login-status show '+(tipo||'');}
+function clearStatus(){const s=document.getElementById('loginStatus');s.className='login-status';s.textContent='';}
+
+/* LOGIN */
+async function tentarLogin(){
+  const input=document.getElementById('keyInput').value.trim().toUpperCase();
+  const inp=document.getElementById('keyInput');
+  const btn=document.getElementById('loginBtn');
+  if(!input){setStatus('⚠️ Digite sua Key!','erro');return;}
+  btn.disabled=true;
+  setStatus('⏳ Verificando...','loading');
+  try{
+    const rec=await lerBin();
+    const keys=rec.keys;
+    const did=getDeviceId();
+    const idx=keys.findIndex(k=>k.key===input);
+    if(idx===-1){btn.disabled=false;erroLogin();return;}
+    if(keys[idx].used&&keys[idx].deviceId!==did){btn.disabled=false;erroLogin();return;}
+    if(keys[idx].used&&keys[idx].deviceId===did){
+      localStorage.setItem('_tfz_key',input);
+      btn.disabled=false;clearStatus();entrar(false);return;
+    }
+    keys[idx].used=true;
+    keys[idx].deviceId=did;
+    keys[idx].activatedAt=new Date().toISOString();
+    await salvarBin(rec);
+    localStorage.setItem('_tfz_key',input);
+    btn.disabled=false;clearStatus();entrar(false);
+  }catch(e){
+    btn.disabled=false;erroLogin();
+  }
+}
+
+function erroLogin(){
+  const inp=document.getElementById('keyInput');
+  setStatus('❌ Key inválida!','erro');
+  inp.style.borderColor='#ff4444';inp.style.boxShadow='0 0 14px rgba(255,68,68,0.3)';
+  setTimeout(()=>{clearStatus();inp.style.borderColor='#2a2500';inp.style.boxShadow='none';inp.value='';},2500);
+}
+
+function entrar(direto){
+  if(direto){
+    document.getElementById('loginScreen').classList.add('hide');
+    document.getElementById('mainCard').classList.add('visible');
+    return;
+  }
+  const black=document.getElementById('blackScreen');
+  black.classList.add('show');
+  setTimeout(()=>{
+    document.getElementById('loginScreen').classList.add('hide');
+    document.getElementById('mainCard').classList.add('visible');
+    setTimeout(()=>black.classList.remove('show'),100);
+  },1000);
+}
+
+document.getElementById('keyInput').addEventListener('keydown',function(e){if(e.key==='Enter')tentarLogin();});
+
+let toastTimer=null;
+function showToast(){const t=document.getElementById('toast');t.classList.add('show');if(toastTimer)clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1800);}
+function showTab(idx){for(let i=0;i<3;i++){document.getElementById('panel'+i).classList.toggle('active',i===idx);document.getElementById('btn'+i).classList.toggle('active',i===idx);}}
+function toggleCheck(el){el.classList.toggle('checked');showToast();}
+function toggleSwitch(el){el.classList.toggle('on');showToast();}
+function updateFov(s){document.getElementById('fovVal').textContent=s.value;s.style.background='linear-gradient(to right,#ebbd2d '+s.value+'%,#2a2500 '+s.value+'%)';}
+let ddOpen=false;
+function toggleDropdown(){ddOpen=!ddOpen;document.getElementById('dropdownMenu').classList.toggle('open',ddOpen);}
+function selectOption(e,value){e.stopPropagation();document.getElementById('dropdownSelected').textContent=value;document.querySelectorAll('.dropdown-option').forEach(o=>o.classList.remove('selected'));e.target.classList.add('selected');document.getElementById('dropdownMenu').classList.remove('open');ddOpen=false;showToast();}
+document.addEventListener('click',function(e){if(!e.target.closest('#dropdownBox')&&!e.target.closest('#dropdownMenu')){document.getElementById('dropdownMenu').classList.remove('open');ddOpen=false;}});
+
+const funcoes=['> Ativando AimBot...','> Injetando NoRecoil...','> Aumentar Precisão...','> Ignorar Derrubados...','> Carregando FOV Config...','> Aplicando Mira Alvo...','> Injetando Headshot...','> Módulo Anti-Tremer...','> Conectando ao jogo...','✔ MÓDULO ATIVO 😈'];
+
+function iniciarInjecao(){
+  const btn=document.getElementById('btnInjetar');
+  const box=document.getElementById('moduleBox');
+  const lines=document.getElementById('moduleLines');
+  if(btn.disabled)return;
+  btn.disabled=true;btn.classList.add('injecting');btn.textContent='⏳ Injetando...';
+  box.classList.add('active');lines.innerHTML='';
+  funcoes.forEach((fn,i)=>{
+    const div=document.createElement('div');
+    div.className='module-line'+(i===funcoes.length-1?' done-line':'');
+    div.textContent=fn;lines.appendChild(div);
+    setTimeout(()=>div.classList.add('show'),i*250);
+  });
+  setTimeout(()=>{
+    btn.classList.remove('injecting');btn.classList.add('done');
+    btn.textContent='✅ Injetado com sucesso!';showToast();
+    setTimeout(()=>document.getElementById('modalOverlay').classList.add('show'),900);
+  },funcoes.length*250+300);
+}
+
+function abrirJogo(jogo){
+  document.getElementById('modalOverlay').classList.remove('show');
+  injetarPayload();
+  const pkg=jogo==='ff'?'com.dts.freefireth':'com.dts.freefiremax';
+  setTimeout(()=>{window.location.href='intent://#Intent;scheme=freefire;package='+pkg+';end';},300);
+}
+</script>
+</body>
+</html>
